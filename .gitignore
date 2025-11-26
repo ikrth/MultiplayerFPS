@@ -1,0 +1,65 @@
+# =============== #
+# Unity generated #
+# =============== #
+
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+UserSettings/
+MemoryCaptures/
+
+# Ignore cache & imported packages
+[Ll]ibrary/PackageCache/
+
+# Crash Reports
+Sysinfo.txt
+
+# =============== #
+# VS / Rider / IDE #
+# =============== #
+
+.vs/
+.vscode/
+.idea/
+
+*.csproj
+*.sln
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.tmp
+*.unityproj
+
+# =============== #
+# OS Files        #
+# =============== #
+
+# macOS
+.DS_Store
+
+# Windows
+Thumbs.db
+
+# =============== #
+# Unity Asset Store #
+# =============== #
+
+Assets/AssetStoreTools*
+
+# Crash and logs
+*.stacktrace
+
+# Cloud build
+unitycloudtestresult.xml
+
+# =============== #
+# Other           #
+# =============== #
+
+# TextMeshPro auto files
+[Tt]extMesh Pro/*/Resource.meta
