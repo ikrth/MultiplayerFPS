@@ -969,11 +969,11 @@ PlayerSettings:
   captureStartupLogs: {}
   activeInputHandler: 1
   windowsGamepadBackendHint: 0
-  cloudProjectId: 5a91a7f5-bbd2-4f73-8073-db845ba48f02
+  cloudProjectId: dc99b513-a004-4af8-ace8-16fe14dfecd7
   framebufferDepthMemorylessMode: 0
   qualitySettingsNames: []
   projectName: cn pj
-  organizationId: maken123678
+  organizationId: aiimen11
   cloudEnabled: 0
   legacyClampBlendShapeWeights: 0
   hmiLoadingImage: {fileID: 0}
