@@ -42,6 +42,8 @@ namespace Unity.Template.CompetitiveActionMultiplayer
             if (!isMobile)
                 return;
 
+            EnsureDefaultControlPaths();
+
             if (!TryGetDevice())
                 return;
 
@@ -49,6 +51,19 @@ namespace Unity.Template.CompetitiveActionMultiplayer
             m_RuntimeState = MobileGamepadState.GetOrCreate;
             m_RuntimeState.ButtonStateChanged += SendControlEvent;
             m_RuntimeState.JoystickStateChanged += SendControlUpdate;
+        }
+
+        void EnsureDefaultControlPaths()
+        {
+            // Provide sane defaults if not set via Inspector
+            m_MoveAction ??= "<Gamepad>/leftStick";
+            m_LookAction ??= "<Gamepad>/rightStick";
+            m_JumpAction ??= "<Gamepad>/buttonSouth";
+            m_ShootAction ??= "<Gamepad>/rightTrigger";
+            m_AimAction ??= "<Gamepad>/leftTrigger";
+            m_UpAction ??= "<Gamepad>/dpad/up";
+            m_DownAction ??= "<Gamepad>/dpad/down";
+            m_MenuAction ??= "<Gamepad>/start";
         }
 
         void OnDisable()

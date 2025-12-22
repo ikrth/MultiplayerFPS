@@ -38,14 +38,31 @@ namespace Unity.Template.CompetitiveActionMultiplayer
                 return;
             }
 
-            var root = GetComponent<UIDocument>().rootVisualElement;
+            var uiDoc = GetComponent<UIDocument>();
+            if (uiDoc == null || uiDoc.rootVisualElement == null)
+            {
+                Debug.LogWarning("TouchScreenBehaviour: UIDocument or rootVisualElement missing; disabling component.", this);
+                enabled = false;
+                return;
+            }
+            var root = uiDoc.rootVisualElement;
 
+#if UNITY_EDITOR
+            // In the Editor, keep the HUD always visible for simpler testing
+            root.style.display = DisplayStyle.Flex;
+#elif UNITY_ANDROID || UNITY_IOS
+            // On mobile platforms, always show controls
+            root.style.display = DisplayStyle.Flex;
+            Debug.Log("TouchScreenBehaviour: Mobile controls enabled (Android/iOS build)");
+#else
+            // On other platforms, bind to visibility property (shouldn't normally happen on PC builds)
             root.SetBinding("style.display", new DataBinding
             {
                 dataSource = GameSettings.Instance,
-                dataSourcePath = new PropertyPath(GameSettings.InGameUIPropertyName),
+                dataSourcePath = new PropertyPath(GameSettings.MobileControlsVisibilityPropertyName),
                 bindingMode = BindingMode.ToTarget,
             });
+#endif
 
             root.SetBinding("style.opacity", new DataBinding
             {
@@ -59,42 +76,48 @@ namespace Unity.Template.CompetitiveActionMultiplayer
             // Bindings.
             root.dataSource = m_RuntimeState;
             var joystickMove = root.Q<VisualElement>(UIElementNames.JoystickMove);
+            var joystickLook = root.Q<VisualElement>(UIElementNames.JoystickLook);
+            if (joystickMove == null || joystickLook == null)
+            {
+                Debug.LogWarning("TouchScreenBehaviour: Missing joystick visual elements in UXML. Expected 'JoystickMove' and 'JoystickLook'.", this);
+                enabled = false;
+                return;
+            }
             m_JoystickLeft = new VirtualJoystick(joystickMove, OnJoystickLeftMoved,
                 m_RuntimeState.LeftJoystickTopName, m_RuntimeState.LeftJoystickLeftName);
-            var joystickLook = root.Q<VisualElement>(UIElementNames.JoystickLook);
             m_JoystickRight = new VirtualJoystick(joystickLook, OnJoystickRightMoved,
                 m_RuntimeState.RightJoystickTopName, m_RuntimeState.RightJoystickLeftName);
 
             var buttonMenu = root.Q<PressedButton>(UIElementNames.ButtonMenu);
-            buttonMenu.SetBinding("value", new DataBinding
+            if (buttonMenu != null) buttonMenu.SetBinding("value", new DataBinding
             {
                 dataSourcePath = new PropertyPath(nameof(MobileGamepadState.ButtonMenu)),
                 bindingMode = BindingMode.ToSource,
             });
 
             var buttonJump = root.Q<PressedButton>(UIElementNames.ButtonJump);
-            buttonJump.SetBinding("value", new DataBinding
+            if (buttonJump != null) buttonJump.SetBinding("value", new DataBinding
             {
                 dataSourcePath = new PropertyPath(nameof(MobileGamepadState.ButtonJump)),
                 bindingMode = BindingMode.ToSource,
             });
 
             var buttonShoot = root.Q<PressedButton>(UIElementNames.ButtonShoot);
-            buttonShoot.SetBinding("value", new DataBinding
+            if (buttonShoot != null) buttonShoot.SetBinding("value", new DataBinding
             {
                 dataSourcePath = new PropertyPath(nameof(MobileGamepadState.ButtonShoot)),
                 bindingMode = BindingMode.TwoWay,
             });
 
             var buttonAim = root.Q<Toggle>(UIElementNames.ButtonAim);
-            buttonAim.SetBinding("value", new DataBinding
+            if (buttonAim != null) buttonAim.SetBinding("value", new DataBinding
             {
                 dataSourcePath = new PropertyPath(nameof(MobileGamepadState.ButtonAim)),
                 bindingMode = BindingMode.TwoWay,
             });
 
             var playerActions = root.Q<VisualElement>(UIElementNames.PlayerContainer);
-            playerActions.SetBinding("style.display", new DataBinding
+            if (playerActions != null) playerActions.SetBinding("style.display", new DataBinding
             {
                 dataSource = GameSettings.Instance,
                 dataSourcePath = new PropertyPath(GameSettings.PlayerOnlyStylePropertyName),
@@ -102,21 +125,21 @@ namespace Unity.Template.CompetitiveActionMultiplayer
             });
 
             var buttonUp = root.Q<PressedButton>(UIElementNames.ButtonUp);
-            buttonUp.SetBinding("value", new DataBinding
+            if (buttonUp != null) buttonUp.SetBinding("value", new DataBinding
             {
                 dataSourcePath = new PropertyPath(nameof(MobileGamepadState.ButtonUp)),
                 bindingMode = BindingMode.ToSource,
             });
 
             var buttonDown = root.Q<PressedButton>(UIElementNames.ButtonDown);
-            buttonDown.SetBinding("value", new DataBinding
+            if (buttonDown != null) buttonDown.SetBinding("value", new DataBinding
             {
                 dataSourcePath = new PropertyPath(nameof(MobileGamepadState.ButtonDown)),
                 bindingMode = BindingMode.ToSource,
             });
 
             var spectatorActions = root.Q<VisualElement>(UIElementNames.SpectatorContainer);
-            spectatorActions.SetBinding("style.display", new DataBinding
+            if (spectatorActions != null) spectatorActions.SetBinding("style.display", new DataBinding
             {
                 dataSource = GameSettings.Instance,
                 dataSourcePath = new PropertyPath(GameSettings.SpectatorOnlyStylePropertyName),

@@ -22,6 +22,11 @@ namespace Unity.Template.CompetitiveActionMultiplayer
                 });
                 AddComponent(entity, new FirstPersonPlayerNetworkInput());
                 AddComponent<FirstPersonPlayerCommands>(entity);
+                // Ensure mobile platform state is available on the ghost for replication
+                AddComponent(entity, new MobileInputState
+                {
+                    IsMobileDevice = 0
+                });
             }
         }
     }
@@ -34,6 +39,9 @@ namespace Unity.Template.CompetitiveActionMultiplayer
 
         [GhostField]
         public Entity ControlledCharacter;
+
+        [GhostField]
+        public int KillCount;
     }
 
     [GhostComponent(SendTypeOptimization = GhostSendType.OnlyPredictedClients)]

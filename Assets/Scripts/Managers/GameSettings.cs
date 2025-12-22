@@ -204,6 +204,30 @@ namespace Unity.Template.CompetitiveActionMultiplayer
         [CreateProperty]
         DisplayStyle SpectatorOnlyStyle => m_SpectatorToggle ? DisplayStyle.Flex : DisplayStyle.None;
 
+        /// <summary>
+        /// True if the current player is on mobile, false otherwise.
+        /// </summary>
+        bool m_IsCurrentPlayerMobile;
+        public bool IsCurrentPlayerMobile
+        {
+            get => m_IsCurrentPlayerMobile;
+            set
+            {
+                if (m_IsCurrentPlayerMobile == value)
+                    return;
+
+                m_IsCurrentPlayerMobile = value;
+                Notify(MobileControlsVisibilityPropertyName);
+            }
+        }
+
+        /// <summary>
+        /// Controls visibility of mobile controls UI.
+        /// </summary>
+        public static readonly string MobileControlsVisibilityPropertyName = nameof(MobileControlsVisibility);
+        [CreateProperty]
+        public DisplayStyle MobileControlsVisibility => m_IsCurrentPlayerMobile ? DisplayStyle.Flex : DisplayStyle.None;
+
         float m_LookSensitivity;
         [CreateProperty]
         public float LookSensitivity

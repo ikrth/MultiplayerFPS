@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.UIElements;
 
 namespace Unity.Template.CompetitiveActionMultiplayer
 {
@@ -38,7 +39,17 @@ namespace Unity.Template.CompetitiveActionMultiplayer
         /// <seealso cref="Touchscreen"/>
         /// <seealso cref="MobileGamepadBehaviour"/>
         public static Task<bool> IsMobile => s_IsMobile.Task;
+        public static bool IsMobileDevice { get; private set; }
         static TaskCompletionSource<bool> s_IsMobile;
+
+        [Header("Mobile HUD Auto-Inject")]
+        [Tooltip("Optional override for the mobile HUD UXML; if left empty the loader will try Resources/UI/Mobile/MobileHUD.")]
+        [SerializeField]
+        VisualTreeAsset m_MobileHud;
+
+        [Tooltip("Optional panel settings for the mobile HUD; if empty, a runtime instance is created.")]
+        [SerializeField]
+        PanelSettings m_MobileHudPanelSettings;
 
         [SerializeField]
         Volume m_PostProcessingVolume;
@@ -73,10 +84,14 @@ namespace Unity.Template.CompetitiveActionMultiplayer
                 GameInput.Actions.bindingMask = InputBinding.MaskByGroup(GameInput.Actions.MobileScheme.bindingGroup);
                 GameInput.Actions.Enable();
                 s_IsMobile.SetResult(true);
+                IsMobileDevice = true;
+                GameSettings.Instance.IsCurrentPlayerMobile = true;
+
+                EnsureMobileHud();
 
 #if UNITY_EDITOR
-                Cursor.visible = true;
-                Cursor.lockState = CursorLockMode.None;
+                    UnityEngine.Cursor.visible = true;
+                    UnityEngine.Cursor.lockState = CursorLockMode.None;
 #endif
             }
 #endif
@@ -86,8 +101,58 @@ namespace Unity.Template.CompetitiveActionMultiplayer
 #if UNITY_EDITOR || (!UNITY_ANDROID && !UNITY_IOS)
             {
                 s_IsMobile.SetResult(false);
+                IsMobileDevice = false;
+                GameSettings.Instance.IsCurrentPlayerMobile = false;
             }
 #endif
+        }
+
+        void EnsureMobileHud()
+        {
+            if (FindFirstObjectByType<TouchScreenBehaviour>() != null)
+                return;
+
+            var hudAsset = m_MobileHud != null
+                ? m_MobileHud
+                : Resources.Load<VisualTreeAsset>("UI/Mobile/MobileHUD");
+
+            if (hudAsset == null)
+            {
+                Debug.LogWarning("Mobile HUD asset not found. Ensure it exists at Resources/UI/Mobile/MobileHUD or assign it in InputSystemManager.");
+                return;
+            }
+
+            var hudGo = new GameObject("MobileHUD (auto)");
+            DontDestroyOnLoad(hudGo);
+
+            var doc = hudGo.AddComponent<UIDocument>();
+            doc.panelSettings = GetOrCreatePanelSettings();
+            doc.visualTreeAsset = hudAsset;
+            doc.sortingOrder = 1000;
+
+            hudGo.AddComponent<TouchScreenBehaviour>();
+
+            // Ensure a virtual gamepad device is present and wired to MobileGamepadState
+            if (FindFirstObjectByType<MobileGamepadBehaviour>() == null)
+            {
+                var inputGo = new GameObject("MobileInput (auto)");
+                DontDestroyOnLoad(inputGo);
+                inputGo.AddComponent<MobileGamepadBehaviour>();
+            }
+        }
+
+        PanelSettings GetOrCreatePanelSettings()
+        {
+            if (m_MobileHudPanelSettings != null)
+                return m_MobileHudPanelSettings;
+
+            var panel = ScriptableObject.CreateInstance<PanelSettings>();
+            panel.name = "MobileHUD PanelSettings (runtime)";
+            panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            panel.referenceResolution = new Vector2Int(1920, 1080);
+            panel.match = 0.5f;
+            panel.sortingOrder = 1000;
+            return panel;
         }
 
         void Start()
@@ -98,7 +163,8 @@ namespace Unity.Template.CompetitiveActionMultiplayer
             m_UIInputs.Disable();
             m_GameplayInputs.Disable();
 
-            if(!m_PostProcessingVolume.profile.TryGet(typeof(DepthOfField), out m_DepthOfField))
+            if (m_PostProcessingVolume != null && m_PostProcessingVolume.profile != null &&
+                !m_PostProcessingVolume.profile.TryGet(typeof(DepthOfField), out m_DepthOfField))
                 Debug.Log("Could not find Depth Of Field Post Processing Component, needed for UI Blur");
         }
 
@@ -123,8 +189,8 @@ namespace Unity.Template.CompetitiveActionMultiplayer
 
             if (!IsMobile.Result)
             {
-                Cursor.visible = gameIsInUI;
-                Cursor.lockState = Cursor.visible
+                UnityEngine.Cursor.visible = gameIsInUI;
+                UnityEngine.Cursor.lockState = UnityEngine.Cursor.visible
                     ? CursorLockMode.None
                     : CursorLockMode.Locked;
             }
@@ -134,7 +200,8 @@ namespace Unity.Template.CompetitiveActionMultiplayer
                     MobileGamepadState.GetOrCreate.ButtonAim = false;
             }
 
-            m_DepthOfField.active = gameIsInUI;
+            if (m_DepthOfField != null)
+                m_DepthOfField.active = gameIsInUI;
         }
     }
 }

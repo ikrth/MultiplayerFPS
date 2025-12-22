@@ -31,6 +31,9 @@ namespace Unity.Template.CompetitiveActionMultiplayer
                 HealthLookup = SystemAPI.GetComponentLookup<Health>(),
                 CollisionWorld = SystemAPI.GetSingleton<PhysicsWorldSingleton>().CollisionWorld,
                 DelayedDespawnLookup = SystemAPI.GetComponentLookup<DelayedDespawn>(),
+                LastDamageSourceLookup = SystemAPI.GetComponentLookup<LastDamageSource>(),
+                GhostOwnerLookup = SystemAPI.GetComponentLookup<GhostOwner>(true),
+                ProjectileSpawnIdLookup = SystemAPI.GetComponentLookup<ProjectileSpawnId>(true),
             };
             state.Dependency = simulationJob.Schedule(state.Dependency);
         }
@@ -42,11 +45,14 @@ namespace Unity.Template.CompetitiveActionMultiplayer
         {
             public bool IsServer;
             public ComponentLookup<Health> HealthLookup;
+            public ComponentLookup<LastDamageSource> LastDamageSourceLookup;
 
             [ReadOnly]
             public CollisionWorld CollisionWorld;
 
             public ComponentLookup<DelayedDespawn> DelayedDespawnLookup;
+            [ReadOnly] public ComponentLookup<GhostOwner> GhostOwnerLookup;
+            [ReadOnly] public ComponentLookup<ProjectileSpawnId> ProjectileSpawnIdLookup;
 
             [NativeDisableContainerSafetyRestriction]
             NativeList<DistanceHit> m_Hits;
@@ -64,6 +70,20 @@ namespace Unity.Template.CompetitiveActionMultiplayer
                         {
                             health.CurrentHealth -= rocketShotVisual.DirectHitDamage;
                             HealthLookup[projectile.HitEntity] = health;
+
+                            // Track damage source for direct hit attribution
+                            if (LastDamageSourceLookup.TryGetComponent(projectile.HitEntity, out LastDamageSource damageSource))
+                            {
+                                if (ProjectileSpawnIdLookup.TryGetComponent(entity, out ProjectileSpawnId spawnId))
+                                {
+                                    damageSource.WeaponEntity = spawnId.WeaponEntity;
+                                }
+                                if (GhostOwnerLookup.TryGetComponent(entity, out GhostOwner owner))
+                                {
+                                    damageSource.SourceNetworkId = (uint)owner.NetworkId;
+                                }
+                                LastDamageSourceLookup[projectile.HitEntity] = damageSource;
+                            }
                         }
 
                         // Area damage
@@ -80,6 +100,20 @@ namespace Unity.Template.CompetitiveActionMultiplayer
                                                             (1f - math.saturate(hit.Distance / rocketShotVisual.DamageRadius));
                                     health2.CurrentHealth -= damageWithFalloff;
                                     HealthLookup[hit.Entity] = health2;
+
+                                    // Track damage source for area damage attribution
+                                    if (LastDamageSourceLookup.TryGetComponent(hit.Entity, out LastDamageSource areaDamageSource))
+                                    {
+                                        if (ProjectileSpawnIdLookup.TryGetComponent(entity, out ProjectileSpawnId spawnIdArea))
+                                        {
+                                            areaDamageSource.WeaponEntity = spawnIdArea.WeaponEntity;
+                                        }
+                                        if (GhostOwnerLookup.TryGetComponent(entity, out GhostOwner ownerArea))
+                                        {
+                                            areaDamageSource.SourceNetworkId = (uint)ownerArea.NetworkId;
+                                        }
+                                        LastDamageSourceLookup[hit.Entity] = areaDamageSource;
+                                    }
                                 }
                             }
                         }

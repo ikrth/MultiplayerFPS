@@ -20,6 +20,10 @@ namespace Unity.Template.CompetitiveActionMultiplayer
     {
         public FixedString128Bytes PlayerName;
         public bool IsSpectator;
+        /// <summary>
+        /// Set to 1 if client is on mobile, 0 otherwise.
+        /// </summary>
+        public byte IsMobileDevice;
     }
 
     /// <summary>
@@ -129,6 +133,7 @@ namespace Unity.Template.CompetitiveActionMultiplayer
             }
             var clientJoinRequestRpc = new ClientJoinRequestRpc();
             clientJoinRequestRpc.IsSpectator = GameSettings.Instance.SpectatorToggle;
+            clientJoinRequestRpc.IsMobileDevice = InputSystemManager.IsMobileDevice ? (byte)1 : (byte)0;
             clientJoinRequestRpc.PlayerName.CopyFromTruncated(playerName); // Prevents exceptions on long strings.
             state.EntityManager.SetComponentData(joinRequestEntity, clientJoinRequestRpc);
             state.EntityManager.AddComponentData(clientEntity, new NetworkStreamInGame());

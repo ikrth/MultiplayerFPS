@@ -55,8 +55,6 @@ namespace Unity.Template.CompetitiveActionMultiplayer
                 foreach (var linkedEntity in ghostLinkedEntityGroup)
                 {
                     var entity = linkedEntity.Value;
-
-                    if (!hasDebugColorLookupRO.HasComponent(entity)) continue;
                     if (!urpMaterialPropertyBaseColorLookupRW.HasComponent(entity)) continue;
 
                     var colorRefRW = urpMaterialPropertyBaseColorLookupRW.GetRefRW(entity);

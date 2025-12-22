@@ -77,6 +77,7 @@ namespace Unity.Template.CompetitiveActionMultiplayer
                 AddComponent(entity, new CharacterWeaponVisualFeedback());
                 AddComponent(entity, new DelayedDespawn());
                 SetComponentEnabled<DelayedDespawn>(entity, false);
+                AddComponent(entity, new LastDamageSource());
                 AddComponent(entity, new CharacterInitialized());
                 SetComponentEnabled<CharacterInitialized>(entity, false);
             }

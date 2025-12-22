@@ -153,7 +153,11 @@ namespace Unity.Template.CompetitiveActionMultiplayer
                     // Set player data
                     FirstPersonPlayer player = SystemAPI.GetComponent<FirstPersonPlayer>(gameResources.PlayerGhost);
                     player.Name = request.PlayerName;
+                    player.KillCount = 0;
                     ecb.SetComponent(playerEntity, player);
+
+                    // Set mobile device state
+                    ecb.SetComponent(playerEntity, new MobileInputState { IsMobileDevice = request.IsMobileDevice });
 
                     if (!request.IsSpectator)
                     {

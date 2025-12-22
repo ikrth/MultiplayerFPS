@@ -21,7 +21,14 @@ namespace Unity.Template.CompetitiveActionMultiplayer
 
         void OnEnable()
         {
-            var root = GetComponent<UIDocument>().rootVisualElement;
+            var uiDoc = GetComponent<UIDocument>();
+            if (uiDoc == null || uiDoc.rootVisualElement == null)
+            {
+                Debug.LogWarning("RespawnScreen: UIDocument or rootVisualElement missing; disabling component.", this);
+                enabled = false;
+                return;
+            }
+            var root = uiDoc.rootVisualElement;
 
             root.SetBinding("style.display", new DataBinding
             {
@@ -31,7 +38,7 @@ namespace Unity.Template.CompetitiveActionMultiplayer
             });
 
             var respawnMessageText = root.Q<Label>(UIElementNames.RespawnMessageLabel);
-            respawnMessageText.SetBinding("text", new DataBinding
+            if (respawnMessageText != null) respawnMessageText.SetBinding("text", new DataBinding
             {
                 dataSource = RespawnData.Instance,
                 dataSourcePath = new PropertyPath(RespawnData.RespawnMessagePropertyName),

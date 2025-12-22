@@ -22,10 +22,17 @@ namespace Unity.Template.CompetitiveActionMultiplayer
                         spline = MainGameObjectCamera.Instance.gameObject.AddComponent<SplineAnimate>();
                         spline.AnimationMethod = SplineAnimate.Method.Speed;
                         spline.MaxSpeed = 0.05f;
-                        spline.Container = GetComponent<SplineContainer>();
+                        var container = GetComponent<SplineContainer>();
+                        if (container == null)
+                        {
+                            // Nothing to animate along; bail out safely.
+                            return;
+                        }
+                        spline.Container = container;
                         spline.Restart(true);
                     }
-                    MainGameObjectCamera.Instance.transform.LookAt(LookAt);
+                    if (LookAt != null)
+                        MainGameObjectCamera.Instance.transform.LookAt(LookAt);
                 }
             }
             else

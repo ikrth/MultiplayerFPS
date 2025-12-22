@@ -340,6 +340,9 @@ namespace Unity.Template.CompetitiveActionMultiplayer
         {
             GameSettings.Instance.GameState = GlobalGameState.Loading;
             LoadingData.Instance.UpdateLoading(LoadingData.LoadingSteps.StartLoading);
+            
+            // Reset the leaderboard for the new game session
+            LeaderboardService.Reset();
         }
 
         static void CreateEntityWorlds(ISession session, NetworkType connectionType,
@@ -456,6 +459,9 @@ namespace Unity.Template.CompetitiveActionMultiplayer
         {
             LoadingData.Instance.UpdateLoading(LoadingData.LoadingSteps.LoadingDone);
             GameSettings.Instance.GameState = GlobalGameState.InGame;
+            
+            // Register the local player in the leaderboard for this game session
+            LeaderboardService.RegisterPlayer(GameSettings.Instance.PlayerName);
         }
 
         /// <summary>

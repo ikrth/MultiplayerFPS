@@ -192,6 +192,15 @@ namespace Unity.Template.CompetitiveActionMultiplayer
         public Entity Entity;
     }
 
+    /// <summary>
+    /// Tracks the last weapon that damaged this character. Used for kill attribution in the leaderboard.
+    /// </summary>
+    public struct LastDamageSource : IComponentData
+    {
+        public Entity WeaponEntity;
+        public uint SourceNetworkId;
+    }
+
     public struct WeaponShotSimulationOriginOverride : IComponentData
     {
         public Entity Entity;

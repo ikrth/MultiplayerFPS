@@ -15,8 +15,37 @@ namespace Unity.Template.CompetitiveActionMultiplayer
         {
             Actions = new FPSInputActions();
             Actions.Enable();
+
+            // Ensure InputActions are properly disabled/disposed on quit and editor domain reload.
+            Application.quitting -= Cleanup;
+            Application.quitting += Cleanup;
+
+#if UNITY_EDITOR
+            UnityEditor.AssemblyReloadEvents.beforeAssemblyReload -= Cleanup;
+            UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += Cleanup;
+#endif
         }
 
         public static FPSInputActions Actions { get; private set; } = null!;
+
+        static void Cleanup()
+        {
+            if (Actions == null)
+                return;
+            try
+            {
+                // Disable all maps explicitly to satisfy Input System finalizer assertions
+                Actions.Gameplay.Disable();
+                Actions.DebugActions.Disable();
+                Actions.UI.Disable();
+            }
+            catch { /* ignore */ }
+            try
+            {
+                Actions.Dispose();
+            }
+            catch { /* ignore */ }
+            Actions = null!;
+        }
     }
 }

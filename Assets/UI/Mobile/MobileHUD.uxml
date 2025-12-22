@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UXML xmlns="UnityEngine.UIElements" xmlns:ui="UnityEngine.UIElements" xmlns:u="Unity.Template.CompetitiveActionMultiplayer">
+  <ui:VisualElement name="Root" picking-mode="Position" style="position:absolute; left:0; top:0; right:0; bottom:0;">
+    <!-- Left joystick (movement) -->
+    <ui:VisualElement name="JoystickMove" picking-mode="Position" style="position:absolute; left:24px; bottom:24px; width:180px; height:180px; border-radius:90px; background-color:rgba(255,255,255,0.06); border-left-width:2px; border-top-width:2px; border-right-width:2px; border-bottom-width:2px; border-color:rgba(255,255,255,0.12);">
+      <ui:VisualElement name="Stick" picking-mode="Position" style="position:absolute; left:70px; top:70px; width:40px; height:40px; border-radius:20px; background-color:rgba(255,255,255,0.3);" />
+    </ui:VisualElement>
+
+    <!-- Right joystick (look) -->
+    <ui:VisualElement name="JoystickLook" picking-mode="Position" style="position:absolute; right:24px; bottom:24px; width:180px; height:180px; border-radius:90px; background-color:rgba(255,255,255,0.06); border-left-width:2px; border-top-width:2px; border-right-width:2px; border-bottom-width:2px; border-color:rgba(255,255,255,0.12);">
+      <ui:VisualElement name="Stick" picking-mode="Position" style="position:absolute; left:70px; top:70px; width:40px; height:40px; border-radius:20px; background-color:rgba(255,255,255,0.3);" />
+    </ui:VisualElement>
+
+    <!-- Player action cluster -->
+    <ui:VisualElement name="PlayerContainer" style="position:absolute; right:28px; bottom:220px; flex-direction:column; gap:12px;">
+      <u:PressedButton name="ButtonShoot" label="Shoot" style="width:120px; height:50px;" />
+      <ui:Toggle name="ButtonAim" label="Aim" style="width:120px; height:40px;" />
+      <u:PressedButton name="ButtonJump" label="Jump" style="width:120px; height:40px;" />
+      <u:PressedButton name="ButtonMenu" label="Menu" style="width:120px; height:40px;" />
+    </ui:VisualElement>
+
+    <!-- Spectator actions -->
+    <ui:VisualElement name="SpectatorContainer" style="position:absolute; right:28px; bottom:420px; flex-direction:column; gap:12px;">
+      <u:PressedButton name="ButtonUp" label="Next" style="width:120px; height:40px;" />
+      <u:PressedButton name="ButtonDown" label="Prev" style="width:120px; height:40px;" />
+    </ui:VisualElement>
+  </ui:VisualElement>
+</UXML>

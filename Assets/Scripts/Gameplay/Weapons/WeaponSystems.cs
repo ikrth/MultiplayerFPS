@@ -68,6 +68,8 @@ namespace Unity.Template.CompetitiveActionMultiplayer
                     PhysicsWorldHistory = SystemAPI.GetSingleton<PhysicsWorldHistorySingleton>(),
                     RaycastProjectileLookup = SystemAPI.GetComponentLookup<RaycastProjectile>(true),
                     HealthLookup = SystemAPI.GetComponentLookup<Health>(),
+                    LastDamageSourceLookup = SystemAPI.GetComponentLookup<LastDamageSource>(),
+                    GhostOwnerLookup = SystemAPI.GetComponentLookup<GhostOwner>(true),
                 };
                 state.Dependency = raycastWeaponSimulationJob.Schedule(state.Dependency);
 
@@ -189,12 +191,16 @@ namespace Unity.Template.CompetitiveActionMultiplayer
             [ReadOnly] public PhysicsWorldHistorySingleton PhysicsWorldHistory;
             [ReadOnly] public ComponentLookup<RaycastProjectile> RaycastProjectileLookup;
             public ComponentLookup<Health> HealthLookup;
+            public ComponentLookup<LastDamageSource> LastDamageSourceLookup;
+            [ReadOnly] public ComponentLookup<GhostOwner> GhostOwnerLookup;
 
             [NativeDisableContainerSafetyRestriction]
             NativeList<RaycastHit> m_Hits;
 
             void Execute(
+                Entity weaponEntity,
                 in RaycastWeapon raycastWeapon,
+                in GhostOwner ghostOwner,
                 in DynamicBuffer<WeaponProjectileEvent> projectileEvents,
                 ref DynamicBuffer<RaycastWeaponVisualProjectileEvent> visualProjectileEvents,
                 in CommandDataInterpolationDelay interpolationDelay,
@@ -275,6 +281,14 @@ namespace Unity.Template.CompetitiveActionMultiplayer
                             {
                                 health.CurrentHealth -= raycastProjectile.Damage;
                                 HealthLookup[hitEntity] = health;
+
+                                // Track the damage source for kill attribution
+                                if (LastDamageSourceLookup.TryGetComponent(hitEntity, out LastDamageSource damageSource))
+                                {
+                                    damageSource.WeaponEntity = weaponEntity;
+                                    damageSource.SourceNetworkId = (uint)ghostOwner.NetworkId;
+                                    LastDamageSourceLookup[hitEntity] = damageSource;
+                                }
                             }
                         }
                     }

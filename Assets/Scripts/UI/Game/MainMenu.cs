@@ -88,7 +88,14 @@ namespace Unity.Template.CompetitiveActionMultiplayer
         {
             // UIToolkit does not have any focus by default which prevent keyboards to navigate the UI until a mouse click happens.
             // Forcing the focus here ensure that no mouse click is required before other devices inputs to interact with the main menu.
-            EventSystem.current.SetSelectedGameObject(transform.parent.GetComponentInChildren<PanelRaycaster>().gameObject);
+            if (EventSystem.current != null && transform.parent != null)
+            {
+                var panelRaycaster = transform.parent.GetComponentInChildren<PanelRaycaster>();
+                if (panelRaycaster != null)
+                {
+                    EventSystem.current.SetSelectedGameObject(panelRaycaster.gameObject);
+                }
+            }
         }
 
         static void OnCreateGamePressed() => GameManager.Instance.StartGameAsync(CreationType.Create);

@@ -17,7 +17,7 @@ MultiplayerManager:
     - UnityEngine.UI:UnityEngine.EventSystems:PointerInputModule
     - UnityEngine.UI:UnityEngine.UI:LayoutGroup
     - Unity.RenderPipelines.Universal.Runtime:UnityEngine.Rendering.Universal:UniversalAdditionalCameraData
-    - UnityEngine.UI:UnityEngine.UI:ToggleGroup
+    - UnityEngine.UIElementsModule:UnityEngine.UIElements:PanelInputConfiguration
     - UnityEngine.UIElementsModule:UnityEngine.UIElements:InputWrapper
     - UnityEngine.UI:UnityEngine.UI:Slider
     - UnityEngine.UI:UnityEngine.UI:Shadow
@@ -33,6 +33,7 @@ MultiplayerManager:
     - UnityEngine.UI:UnityEngine.UIElements:PanelRaycaster
     - UnityEngine.UIElementsModule:UnityEngine.UIElements:UIDocument
     - UnityEngine.UIElementsModule:UnityEngine.UIElements.InputSystem:InputSystemEventSystem
+    - UnityEngine.UI:UnityEngine.UI:ToggleGroup
     - UnityEngine.ParticleSystemModule:UnityEngine:ParticleSystemRenderer
     - UnityEngine.CoreModule:UnityEngine:MeshRenderer
     - UnityEngine.CoreModule:UnityEngine:Camera
@@ -57,6 +58,7 @@ MultiplayerManager:
     - UnityEngine.UI:UnityEngine.EventSystems:StandaloneInputModule
     - UnityEngine.UI:UnityEngine.EventSystems:BaseRaycaster
     - UnityEngine.UI:UnityEngine.UI:Image
+    - UnityEngine.UI:UnityEngine.UIElements:WorldDocumentRaycaster
     - UnityEngine.UI:UnityEngine.UI:MaskableGraphic
     - UnityEngine.AudioModule:UnityEngine:AudioBehaviour
     - UnityEngine.UI:UnityEngine.UI:Scrollbar

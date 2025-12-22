@@ -60,7 +60,14 @@ namespace Unity.Template.CompetitiveActionMultiplayer
 
         async void OnEnable()
         {
-            m_SessionInfoBanner = GetComponent<UIDocument>().rootVisualElement;
+            var uiDoc = GetComponent<UIDocument>();
+            if (uiDoc == null || uiDoc.rootVisualElement == null)
+            {
+                Debug.LogWarning("SessionInfo: UIDocument or rootVisualElement missing; disabling component.", this);
+                enabled = false;
+                return;
+            }
+            m_SessionInfoBanner = uiDoc.rootVisualElement;
 
             GameInput.Actions.DebugActions.ToggleSessionInfo.performed += OnToggleSessionInfoVisibilityPerformed;
 
@@ -69,12 +76,15 @@ namespace Unity.Template.CompetitiveActionMultiplayer
             m_RightInfoLabel = m_SessionInfoBanner.Q<Label>(UIElementNames.RightInfoLabel);
             m_HardwareInfoLabel = m_SessionInfoBanner.Q<Label>(UIElementNames.HardwareInfoLabel);
             m_ConnectionInfoLabel = m_SessionInfoBanner.Q<Label>(UIElementNames.ConnectionInfoLabel);
-            m_ConnectionInfoLabel.RegisterCallback<ClickEvent>(CopySessionCode);
             m_ArgsInfoLabel = m_SessionInfoBanner.Q<Label>(UIElementNames.ArgsInfoLabel);
             m_ShowSessionInfo = m_SessionInfoBanner.Q<Label>(UIElementNames.ShowSessionInfo);
 
+            if (m_ConnectionInfoLabel != null)
+                m_ConnectionInfoLabel.RegisterCallback<ClickEvent>(CopySessionCode);
+
             var visibilityButton = await InputSystemManager.IsMobile ? "4 Finger Tap" : "i";
-            m_ShowSessionInfo.text = $"Toggle visibility with <color={k_RedColor}>{visibilityButton}</color>";
+            if (m_ShowSessionInfo != null)
+                m_ShowSessionInfo.text = $"Toggle visibility with <color={k_RedColor}>{visibilityButton}</color>";
 
             // https://docs.unity3d.com/6000.1/Documentation/Manual/frame-timing-manager.html
             m_SystemMemoryRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "System Used Memory");
@@ -90,8 +100,11 @@ namespace Unity.Template.CompetitiveActionMultiplayer
             m_RightInfo = $"{{0}} | {{1}}";
 
             var hasArgs = HasArgs(out var args);
-            m_ArgsInfoLabel.style.display = hasArgs ? DisplayStyle.Flex : DisplayStyle.None;
-            m_ArgsInfoLabel.text = args;
+            if (m_ArgsInfoLabel != null)
+            {
+                m_ArgsInfoLabel.style.display = hasArgs ? DisplayStyle.Flex : DisplayStyle.None;
+                m_ArgsInfoLabel.text = args;
+            }
 
             m_ConnectionInfo = $"Player: \"{{0}}\" on \"{Environment.MachineName}\" | {{1}}";
 
@@ -101,8 +114,10 @@ namespace Unity.Template.CompetitiveActionMultiplayer
             var vSync = QualitySettings.vSyncCount > 0 ? $"{QualitySettings.vSyncCount}th @ {Screen.currentResolution.refreshRateRatio.value}hz" : "OFF";
             m_MachineInfo = $"<color=#8be9fd>{SystemInfo.operatingSystem} | {SystemInfo.deviceModel} | {SystemInfo.processorType} | {SystemInfo.graphicsDeviceName}</color>";
 
-            m_BinaryInfoLabel.text = $"{Application.productName} by {Application.companyName} | Ver {Application.version}{burst} | {GetBuildType()} | QSetting:{qualityPreset} | TargetFPS:{targetFrameRate} | VSync:{vSync}";
-            UpdateSessionInfo();
+            if (m_BinaryInfoLabel != null)
+                m_BinaryInfoLabel.text = $"{Application.productName} by {Application.companyName} | Ver {Application.version}{burst} | {GetBuildType()} | QSetting:{qualityPreset} | TargetFPS:{targetFrameRate} | VSync:{vSync}";
+            if (m_SessionInfoContainer != null)
+                UpdateSessionInfo();
         }
 
         void CopySessionCode(ClickEvent _)
@@ -124,8 +139,14 @@ namespace Unity.Template.CompetitiveActionMultiplayer
 
         void OnDisable()
         {
-            m_ConnectionInfoLabel.UnregisterCallback<ClickEvent>(CopySessionCode);
-            GameInput.Actions.DebugActions.ToggleSessionInfo.performed -= OnToggleSessionInfoVisibilityPerformed;
+            if (m_ConnectionInfoLabel != null)
+                m_ConnectionInfoLabel.UnregisterCallback<ClickEvent>(CopySessionCode);
+
+            // Guard against Actions being disposed during quit/domain reload
+            if (GameInput.Actions != null)
+            {
+                GameInput.Actions.DebugActions.ToggleSessionInfo.performed -= OnToggleSessionInfoVisibilityPerformed;
+            }
         }
 
         void OnDestroy()
@@ -143,6 +164,8 @@ namespace Unity.Template.CompetitiveActionMultiplayer
 
         void LateUpdate()
         {
+            if (m_SessionInfoContainer == null)
+                return;
             if (m_SessionInfoContainer.style.display == DisplayStyle.None)
                 return;
 
@@ -185,6 +208,8 @@ namespace Unity.Template.CompetitiveActionMultiplayer
 
         void UpdateSessionInfo()
         {
+            if (m_ConnectionInfoLabel == null || m_RightInfoLabel == null || m_HardwareInfoLabel == null)
+                return;
             var netcodeInfo = GetNetcodeInfo();
             var playerName = GameSettings.Instance.PlayerName;
             var networkRole = ClientServerBootstrap.HasServerWorld ? NetworkRole.Host : NetworkRole.Client;

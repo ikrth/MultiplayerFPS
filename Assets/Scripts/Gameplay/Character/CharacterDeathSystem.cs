@@ -4,6 +4,7 @@ using Unity.Entities;
 using Unity.Mathematics;
 using Unity.NetCode;
 using Unity.Transforms;
+using UnityEngine;
 
 namespace Unity.Template.CompetitiveActionMultiplayer
 {
@@ -64,6 +65,89 @@ namespace Unity.Template.CompetitiveActionMultiplayer
 
                     // Activate delayed despawn
                     DelayedDespawnLookup.SetComponentEnabled(entity, true);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Tracks kills for the leaderboard when a character dies.
+    /// Runs server-side only and is not Burst-compiled to allow calling LeaderboardService.
+    /// </summary>
+    [WorldSystemFilter(WorldSystemFilterFlags.ServerSimulation)]
+    [UpdateInGroup(typeof(PredictedSimulationSystemGroup))]
+    [UpdateAfter(typeof(CharacterDeathServerSystem))]
+    public partial struct LeaderboardKillTrackerSystem : ISystem
+    {
+        public void OnCreate(ref SystemState state)
+        {
+            state.RequireForUpdate(SystemAPI.QueryBuilder()
+                .WithAll<Health, FirstPersonCharacterComponent, LastDamageSource, DelayedDespawn>()
+                .Build());
+        }
+
+        public void OnUpdate(ref SystemState state)
+        {
+            var firstPersonPlayerLookup = SystemAPI.GetComponentLookup<FirstPersonPlayer>(true);
+            var gameplayMapsBuffer = SystemAPI.GetSingletonBuffer<GameplayMaps>();
+
+            foreach (var (health, character, damageSource, entity) in SystemAPI.Query<RefRO<Health>, RefRO<FirstPersonCharacterComponent>, RefRO<LastDamageSource>>()
+                .WithAll<DelayedDespawn>()
+                .WithEntityAccess())
+            {
+                // Only process once when the character just died
+                if (health.ValueRO.IsDead() && character.ValueRO.HasProcessedDeath == 0)
+                {
+                    uint killerNetworkId = damageSource.ValueRO.SourceNetworkId;
+                    Debug.Log($"[LEADERBOARD] Character {entity} died. Killer NetworkId: {killerNetworkId}, WeaponEntity: {damageSource.ValueRO.WeaponEntity}, Buffer length: {gameplayMapsBuffer.Length}");
+                    
+                    // Check if NetworkId is 0 (which is invalid)
+                    if (killerNetworkId == 0)
+                    {
+                        Debug.LogWarning($"[LEADERBOARD] Killer NetworkId is 0 (invalid). Weapon entity may not have GhostOwner component set.");
+                        continue;
+                    }
+                    
+                    // Try to find the player entity by NetworkId from GameplayMaps
+                    if (killerNetworkId < gameplayMapsBuffer.Length)
+                    {
+                        var playerMap = gameplayMapsBuffer[(int)killerNetworkId];
+                        Debug.Log($"[LEADERBOARD] PlayerMap for NetworkId {killerNetworkId}: ConnectionEntity={playerMap.ConnectionEntity}, FirstPersonPlayersEntity={playerMap.FirstPersonPlayersEntity}, CharacterControllerEntity={playerMap.CharacterControllerEntity}");
+                        
+                        if (playerMap.FirstPersonPlayersEntity != Entity.Null)
+                        {
+                            if (firstPersonPlayerLookup.HasComponent(playerMap.FirstPersonPlayersEntity))
+                            {
+                                var killer = firstPersonPlayerLookup[playerMap.FirstPersonPlayersEntity];
+                                string killerName = killer.Name.ToString();
+
+                                // Increment server-side kill count (ghost-synced to all clients)
+                                killer.KillCount += 1;
+                                SystemAPI.SetComponent(playerMap.FirstPersonPlayersEntity, killer);
+
+                                if (!string.IsNullOrWhiteSpace(killerName))
+                                {
+                                    Debug.Log($"[LEADERBOARD] ✓ {killerName} got a kill! (NetworkId: {killerNetworkId}) Count={killer.KillCount}");
+                                }
+                                else
+                                {
+                                    Debug.LogWarning($"[LEADERBOARD] Killer name was empty for NetworkId {killerNetworkId}!");
+                                }
+                            }
+                            else
+                            {
+                                Debug.LogError($"[LEADERBOARD] FirstPersonPlayersEntity {playerMap.FirstPersonPlayersEntity} doesn't have FirstPersonPlayer component!");
+                            }
+                        }
+                        else
+                        {
+                            Debug.LogError($"[LEADERBOARD] FirstPersonPlayersEntity is null for NetworkId {killerNetworkId}! GameplayMaps may not be initialized correctly.");
+                        }
+                    }
+                    else
+                    {
+                        Debug.LogError($"[LEADERBOARD] Killer NetworkId {killerNetworkId} is out of bounds (buffer length: {gameplayMapsBuffer.Length})");
+                    }
                 }
             }
         }

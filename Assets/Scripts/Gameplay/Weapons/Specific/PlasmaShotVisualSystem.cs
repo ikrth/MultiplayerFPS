@@ -1,5 +1,7 @@
 using Unity.Burst;
+using Unity.Collections;
 using Unity.Entities;
+using Unity.NetCode;
 using Unity.Physics;
 using Unity.Transforms;
 
@@ -25,6 +27,9 @@ namespace Unity.Template.CompetitiveActionMultiplayer
             {
                 HealthLookup = SystemAPI.GetComponentLookup<Health>(),
                 DelayedDespawnLookup = SystemAPI.GetComponentLookup<DelayedDespawn>(),
+                LastDamageSourceLookup = SystemAPI.GetComponentLookup<LastDamageSource>(),
+                GhostOwnerLookup = SystemAPI.GetComponentLookup<GhostOwner>(true),
+                ProjectileSpawnIdLookup = SystemAPI.GetComponentLookup<ProjectileSpawnId>(true),
             };
             state.Dependency = simulationJob.Schedule(state.Dependency);
         }
@@ -36,6 +41,9 @@ namespace Unity.Template.CompetitiveActionMultiplayer
         {
             public ComponentLookup<Health> HealthLookup;
             public ComponentLookup<DelayedDespawn> DelayedDespawnLookup;
+            public ComponentLookup<LastDamageSource> LastDamageSourceLookup;
+            [ReadOnly] public ComponentLookup<GhostOwner> GhostOwnerLookup;
+            [ReadOnly] public ComponentLookup<ProjectileSpawnId> ProjectileSpawnIdLookup;
 
             void Execute(Entity bulletEntity, ref PlasmaShotVisual bullet, in PrefabProjectile projectile)
             {
@@ -47,6 +55,20 @@ namespace Unity.Template.CompetitiveActionMultiplayer
                     {
                         health.CurrentHealth -= bullet.Damage;
                         HealthLookup[projectile.HitEntity] = health;
+
+                        // Track the damage source for kill attribution
+                        if (LastDamageSourceLookup.TryGetComponent(projectile.HitEntity, out LastDamageSource damageSource))
+                        {
+                            if (ProjectileSpawnIdLookup.TryGetComponent(bulletEntity, out ProjectileSpawnId spawnId))
+                            {
+                                damageSource.WeaponEntity = spawnId.WeaponEntity;
+                            }
+                            if (GhostOwnerLookup.TryGetComponent(bulletEntity, out GhostOwner owner))
+                            {
+                                damageSource.SourceNetworkId = (uint)owner.NetworkId;
+                            }
+                            LastDamageSourceLookup[projectile.HitEntity] = damageSource;
+                        }
                     }
 
                     // Activate delayed despawn
